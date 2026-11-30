@@ -215,7 +215,7 @@ Action needed:   Backend → … · Dashboard → … · Customer App → …
   PostgreSQL row-level security (spec 003); reference data — karats, branches with weekly hours, closures,
   staff branch assignment, and the working-hours deadline resolver (spec 004, `/dashboard/karats`,
   `/dashboard/branches`, `/dashboard/branch-closures`, `/dashboard/staff/{staff}/branch`); pricing — settings with
-  history, the gold price record fed every minute by the provider (`pricing:pull-feed`, credentials in `.env` only)
+  history, the gold price record fed every 5 seconds by the provider (`pricing:pull-feed`, credentials in `.env` only)
   or entered by hand while the feed is down, per-karat buy/sell adjustments, and the Part 3 §2 price calculator
   (spec 005, `/dashboard/settings*`, `/dashboard/gold-prices*`, `/dashboard/karats/{code}/adjustments`). The app and
   the PostgreSQL session run on Cairo time (`APP_TIMEZONE=Africa/Cairo`); the audit log viewer — list, details and

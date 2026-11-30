@@ -8,9 +8,10 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// The gold price feed (spec 005, Technical Spec Part 4 §1). Needs
-// `php artisan schedule:run` every minute in every environment.
-Schedule::command('pricing:pull-feed')->everyMinute()->withoutOverlapping();
+// The gold price feed (spec 005, Technical Spec Part 4 §1), every 5 seconds.
+// Needs `php artisan schedule:run` every minute in every environment (it then
+// stays up through the minute to repeat the sub-minute task).
+Schedule::command('pricing:pull-feed')->everyFiveSeconds()->withoutOverlapping();
 
 // The seller-reply sweep (spec 011 FR-018, Part 2 §11): queued buy requests past
 // their reply deadline are released and refunded, one per transaction.

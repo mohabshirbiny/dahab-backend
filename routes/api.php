@@ -110,8 +110,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::get('/controls', [ReferenceController::class, 'controls'])->name('controls');
             Route::get('/legal-documents/{code}', [ReferenceController::class, 'legalDocument'])
                 ->where('code', '[a-z][a-z0-9_]{1,49}')->name('legal-documents.show');
-            // Spec 015: today's prices and the seller's estimate (indicative; nothing is locked).
-            Route::get('/gold-prices', [ReferenceController::class, 'goldPrices'])->name('gold-prices');
+            // Spec 015: the seller's estimate (indicative; nothing is locked). Today's prices
+            // are below, on their own limiter.
             Route::get('/quote', [ReferenceController::class, 'quote'])->name('quote');
         });
 
@@ -122,6 +122,11 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                 ->whereUuid(['listing', 'media'])->name('media');
         });
     });
+
+    // Spec 015: today's prices. The app reads them every 5 seconds, so they have their own
+    // per-IP limiter and do not use up the market's (many customers can share one IP).
+    Route::get('/reference/gold-prices', [ReferenceController::class, 'goldPrices'])
+        ->middleware('throttle:public.gold_prices')->name('reference.gold-prices');
 
     // ─── Customer surface ────────────────────────────────────────────────
     // Spec 013: the withdrawal email link's page. No token: the link's secret is the

@@ -229,6 +229,10 @@ class AppServiceProvider extends ServiceProvider
             return $this->limit((int) config('dahab-listings.market_per_minute'), 60, 'public-market:'.$request->ip());
         });
 
+        RateLimiter::for('public.gold_prices', function (Request $request) {
+            return $this->limit((int) config('dahab-listings.gold_prices_per_minute'), 60, 'public-gold-prices:'.$request->ip());
+        });
+
         $mfa = config('dahab-auth.rate_limits.staff_mfa');
         RateLimiter::for('auth.staff.mfa', function (Request $request) use ($mfa) {
             return [

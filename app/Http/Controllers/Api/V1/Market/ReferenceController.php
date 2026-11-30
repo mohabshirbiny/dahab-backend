@@ -384,7 +384,7 @@ class ReferenceController extends Controller
         path: '/reference/gold-prices',
         operationId: 'referenceGoldPrices',
         summary: 'Today\'s gold prices',
-        description: 'Spec 015 FR-021. Public, limiter public.market, cacheable for 30 s. Per enabled karat what sellers get and what buyers pay per gram (the Part 3 §2 calculator), the time of the price and the feed state (live, manual, stale). Never the provider\'s bid/ask or the adjustments. price_unavailable (409) when no price can be used.',
+        description: 'Spec 015 FR-021. Public, limiter public.gold_prices (the app reads it every 5 s), cacheable for 5 s. Per enabled karat what sellers get and what buyers pay per gram (the Part 3 §2 calculator), the time of the price and the feed state (live, manual, stale). Never the provider\'s bid/ask or the adjustments. price_unavailable (409) when no price can be used.',
         tags: ['Reference'],
         responses: [
             new OA\Response(response: 200, description: 'The prices', content: new OA\JsonContent(properties: [new OA\Property(property: 'data', properties: [
@@ -403,7 +403,7 @@ class ReferenceController extends Controller
     )]
     public function goldPrices(ShowGoldPricesAction $prices): JsonResponse
     {
-        return response()->json(['data' => $prices->handle()])->header('Cache-Control', 'public, max-age=30');
+        return response()->json(['data' => $prices->handle()])->header('Cache-Control', 'public, max-age=5');
     }
 
     #[OA\Get(
