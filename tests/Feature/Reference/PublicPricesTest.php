@@ -5,6 +5,7 @@ use App\Enums\SeedRole;
 use App\Support\Pricing\Piece;
 use App\Support\Pricing\PricingContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Tests\Support\Finance;
 use Tests\Support\Orders;
 
@@ -19,7 +20,7 @@ const QUOTE_URL = '/api/v1/reference/quote';
 it('gives per enabled karat what sellers get and buyers pay, the same as the Dashboard, and nothing else', function () {
     Orders::workedPrices();
 
-    $res = $this->getJson(PRICES_URL)->assertOk()->assertHeader('Cache-Control', 'max-age=30, public');
+    $res = $this->getJson(PRICES_URL)->assertOk()->assertHeader('Cache-Control', 'max-age=5, public');
     $k21 = collect($res->json('data.karats'))->firstWhere('code', 21);
     expect($k21)->toBe(['code' => 21, 'label' => '21K', 'sellers_get' => '5236.8750', 'buyers_pay' => '5263.1250'])
         ->and(collect($res->json('data.karats'))->pluck('code')->all())->toBe([24, 21, 18])
@@ -30,6 +31,14 @@ it('gives per enabled karat what sellers get and buyers pay, the same as the Das
     $dash = collect($this->getJson('/api/v1/dashboard/gold-prices/current')->assertOk()->json('data.karats'))->firstWhere('karat_code', 21)
         ?? collect($this->getJson('/api/v1/dashboard/gold-prices/current')->json('data.karats'))->firstWhere('code', 21);
     expect($dash['sellers_get'] ?? null)->toBe('5236.8750');
+});
+
+it('has its own per-IP limiter, so reading it every 5 seconds leaves the market alone', function () {
+    $middleware = Route::getRoutes()->getByName('api.v1.reference.gold-prices')->gatherMiddleware();
+
+    expect($middleware)->toContain('throttle:public.gold_prices')
+        ->not->toContain('throttle:public.market')
+        ->and(collect($middleware)->filter(fn ($m) => is_string($m) && str_starts_with($m, 'auth'))->all())->toBe([]);
 });
 
 it('says when a manual price is in force, and refuses when there is no price', function () {

@@ -12,7 +12,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Read the gold price provider once (spec 005 US1). Scheduled every minute
+ * Read the gold price provider once (spec 005 US1). Scheduled every 5 seconds
  * in routes/console.php; runs as the system actor.
  */
 class PullGoldPriceFeed extends Command

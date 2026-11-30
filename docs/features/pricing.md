@@ -10,7 +10,7 @@ Make every money number data, and give the platform a live gold price (Backend s
 
 - **Finance / CEO** change commission, VAT and each karat's buy/sell adjustments; enter a gold price by hand while the
   price feed is down; confirm a large manual change. **Founders** change deadlines, deposits and thresholds.
-- The **price feed** reads the provider's 24K bid and ask every minute; every karat follows by purity.
+- The **price feed** reads the provider's 24K bid and ask every 5 seconds; every karat follows by purity.
 - One **price calculator** (Technical Spec Part 3 §2, amended) that listings, buy requests and settlement will use.
 
 ## Impact Summary
@@ -32,7 +32,7 @@ Permissions:  YES
 - `app/Actions/Pricing`: `EnterManualPriceAction`, `ConfirmManualPriceAction`, `RecordFeedPriceAction`,
   `ChangeSettingAction`, `ChangeKaratAdjustmentsAction`; `CreateKaratAction` (004) now gives a new karat zero adjustments.
 - Price feed: `App\Contracts\GoldPriceFeed` → `App\Services\PriceFeed\ProviderGoldPriceFeed` (the two calls observed in the
-  previous platform), command `pricing:pull-feed` scheduled every minute. Technical Spec Part 4 §1.
+  previous platform), command `pricing:pull-feed` scheduled every 5 seconds. Technical Spec Part 4 §1.
 - Timezone: the app and the PostgreSQL session both run on `Africa/Cairo` (product-owner decision; previously the app was
   UTC and the local DB session +03, which shifted Eloquent timestamps).
 

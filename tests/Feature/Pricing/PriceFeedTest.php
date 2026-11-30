@@ -137,10 +137,11 @@ it('takes over from a manual price and closes the pending request', function () 
         ->and(GoldPrice::current()->source->value)->toBe('feed');
 });
 
-it('runs every minute without overlapping', function () {
+it('runs every 5 seconds without overlapping', function () {
     $event = collect(app(Schedule::class)->events())->first(fn ($e) => str_contains($e->command, 'pricing:pull-feed'));
 
     expect($event)->not->toBeNull()
         ->and($event->expression)->toBe('* * * * *')
+        ->and($event->repeatSeconds)->toBe(5)
         ->and($event->withoutOverlapping)->toBeTrue();
 });

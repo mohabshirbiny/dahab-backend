@@ -37,4 +37,6 @@ return [
 
     'listings_per_minute' => 20,
     'market_per_minute' => 120,
+    // GET /reference/gold-prices: the app reads it every 5 seconds (12 a minute per open app).
+    'gold_prices_per_minute' => 600,
 ];
