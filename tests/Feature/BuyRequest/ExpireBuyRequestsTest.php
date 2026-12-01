@@ -94,5 +94,6 @@ it('runs every minute without overlapping', function () {
 
     expect($event)->not->toBeNull()
         ->and($event->expression)->toBe('* * * * *')
-        ->and($event->withoutOverlapping)->toBeTrue();
+        ->and($event->withoutOverlapping)->toBeTrue()
+        ->and($event->expiresAt)->toBe(10);
 });
