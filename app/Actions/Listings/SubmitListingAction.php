@@ -2,16 +2,22 @@
 
 namespace App\Actions\Listings;
 
+use App\Actions\Auth\Shared\RecordAuditLogAction;
 use App\Actions\Listings\Concerns\MovesListing;
+use App\Enums\AuditEvent;
+use App\Enums\InboxLinkKind;
+use App\Enums\ListingDecision;
 use App\Enums\ListingMediaKind;
 use App\Enums\ListingState;
 use App\Enums\StaffNoticeKind;
 use App\Exceptions\DomainApiException;
 use App\Models\Customer;
 use App\Models\Listing;
+use App\Notifications\ListingDecisionNotification;
 use App\Support\Controls\Controls;
 use App\Support\Listings\ListingTransitions;
 use App\Support\Notices\WorkNotices;
+use App\Support\ReviewAccounts;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -25,7 +31,12 @@ final class SubmitListingAction
 {
     use MovesListing;
 
-    public function __construct(private readonly ListingTransitions $transitions) {}
+    private const STORE_REVIEW_NOTE = 'Store review account: published without staff review.';
+
+    public function __construct(
+        private readonly ListingTransitions $transitions,
+        private readonly RecordAuditLogAction $audit,
+    ) {}
 
     public function handle(Customer $seller, string $listingId): Listing
     {
@@ -68,10 +79,39 @@ final class SubmitListingAction
 
             $listing = $this->moveListing($listing, ListingState::IN_REVIEW, $seller, null);
 
+            // A store reviewer's account: published at once, in the seller's name, no staff review.
+            if (ReviewAccounts::is($seller)) {
+                return $this->publishForStoreReview($listing, $seller);
+            }
+
             // Spec 026 E3: the reviewers' bell, after commit.
             WorkNotices::record(StaffNoticeKind::WORK_LISTING, $listing->listing_id);
 
             return $listing;
         });
+    }
+
+    /** in_review → live as the seller, audited as an approval, and the seller told as usual. */
+    private function publishForStoreReview(Listing $listing, Customer $seller): Listing
+    {
+        $listing = $this->moveListing($listing, ListingState::LIVE, $seller, null, self::STORE_REVIEW_NOTE);
+
+        $this->audit->execute(
+            AuditEvent::LISTING_APPROVED,
+            'success',
+            ['state' => ListingState::LIVE->value, 'seller_id' => $listing->seller_id, 'store_review_account' => true],
+            entityType: 'listing',
+            entityId: $listing->listing_id,
+            actorCustomerId: $seller->customer_id,
+            before: ['state' => ListingState::IN_REVIEW->value],
+            reason: self::STORE_REVIEW_NOTE,
+        );
+
+        $listing->loadMissing('pieceType');
+        $notification = new ListingDecisionNotification(ListingDecision::APPROVED, $listing->title(), $listing->title(arabic: true), null);
+        $notification->linkTo(InboxLinkKind::LISTING, $listing->listing_id);
+        DB::afterCommit(fn () => $seller->notify($notification));
+
+        return $listing;
     }
 }

@@ -171,3 +171,19 @@ it('lets a pending applicant sign in from a new device (spec 002: verification d
 
     ndoLogin($this->device)->assertOk()->assertJsonPath('data.otp_required', true);
 });
+
+it('gives a store review number the configured code outside local, and every other number a random one', function () {
+    app()->detectEnvironment(fn () => 'production');
+    config(['dahab-review.phones' => [NDO_PHONE], 'dahab-review.code' => '424242']);
+
+    $challenge = ndoLogin($this->device)->json('data.challenge_id');
+    expect(ndoSentCode())->toBe('424242');
+    $this->postJson('/api/v1/customer/auth/otp/verify', ['challenge_id' => $challenge, 'code' => '424242'], $this->device)
+        ->assertOk();
+
+    config(['dahab-review.phones' => ['+201000009999'], 'dahab-review.code' => '424242']);
+    ndoLogin(['X-Device-Id' => str_repeat('b', 32), 'X-Device-Platform' => 'web'])->assertOk();
+    expect(ndoSentCode(2))->not->toBe('424242')->not->toBe('123456');
+
+    app()->detectEnvironment(fn () => 'testing');
+});
