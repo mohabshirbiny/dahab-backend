@@ -4,6 +4,7 @@ namespace App\Notifications\Channels;
 
 use App\Notifications\Messages\SmsMessage;
 use App\Services\Sms\SmsSender;
+use App\Support\ReviewAccounts;
 use Illuminate\Notifications\Notification;
 
 /**
@@ -23,7 +24,8 @@ final class SmsChannel
     {
         $to = $notifiable->routeNotificationFor('sms', $notification);
 
-        if (! is_string($to) || $to === '') {
+        // A store review number is a made-up one: never text it (App\Support\ReviewAccounts).
+        if (! is_string($to) || $to === '' || ReviewAccounts::isPhone($to)) {
             return;
         }
 

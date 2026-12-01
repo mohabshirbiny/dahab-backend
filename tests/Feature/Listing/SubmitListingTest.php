@@ -187,3 +187,28 @@ it('needs an idempotency key and acts once', function () {
     // A new key is a new attempt: the listing is already in review.
     submitListing($this, $this->seller, $listing)->assertStatus(409);
 });
+
+it('puts a store review account\'s piece on the market at once, in the seller\'s name', function () {
+    config(['dahab-review.phones' => [$this->seller->phone]]);
+    $listing = draftOf($this->seller);
+
+    submitListing($this, $this->seller, $listing)->assertOk()->assertJsonPath('data.state', 'live');
+
+    $moves = DB::table('listing_state_change')->where('listing_id', $listing->listing_id)->orderBy('change_id')->get();
+    $last = $moves->last();
+
+    expect($listing->fresh()->state)->toBe(ListingState::LIVE)
+        ->and($listing->fresh()->listed_at)->not->toBeNull()
+        ->and($moves->pluck('to_state')->all())->toBe(['draft', 'in_review', 'live'])
+        ->and($last->actor_customer_id)->toBe($this->seller->customer_id)
+        ->and($last->note)->toContain('Store review account')
+        ->and(DB::table('audit_log')->where('action', 'listing.approved')->where('entity_id', $listing->listing_id)->exists())->toBeTrue()
+        ->and(DB::table('staff_notice')->count())->toBe(0)
+        ->and(DB::statement('SET CONSTRAINTS ALL IMMEDIATE'))->toBeTrue();
+});
+
+it('keeps every other seller\'s piece in review', function () {
+    config(['dahab-review.phones' => ['+201000009999']]);
+
+    submitListing($this, $this->seller, draftOf($this->seller))->assertOk()->assertJsonPath('data.state', 'in_review');
+});

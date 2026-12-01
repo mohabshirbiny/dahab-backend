@@ -10,6 +10,7 @@ use App\Models\Customer;
 use App\Notifications\CustomerLoginOtpNotification;
 use App\Services\CustomerLoginChallengeStore;
 use App\Support\RequestContext;
+use App\Support\ReviewAccounts;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -35,7 +36,7 @@ final class CustomerLoginChallengeAction
     /** @return array{challenge_id: string, expires_at: Carbon, resend_available_at: Carbon} */
     public function issue(Customer $customer, RequestContext $ctx): array
     {
-        $code = $this->newOtpCode();
+        $code = $this->newOtpCode($customer);
         $codeExpiresAt = now()->addSeconds((int) config('dahab-auth.otp.ttl_seconds'));
 
         $challenge = $this->challenges->begin([
@@ -90,7 +91,7 @@ final class CustomerLoginChallengeAction
             }
 
             $customer = Customer::query()->findOrFail($challenge['customer_id']);
-            $code = $this->newOtpCode();
+            $code = $this->newOtpCode($customer);
             $codeExpiresAt = now()->addSeconds((int) config('dahab-auth.otp.ttl_seconds'));
 
             $challenge['code_hash'] = Hash::make($code);
@@ -132,11 +133,17 @@ final class CustomerLoginChallengeAction
         return $lastSentAt->copy()->addSeconds((int) config('dahab-auth.otp.send_cooldown_seconds'));
     }
 
-    private function newOtpCode(): string
+    private function newOtpCode(Customer $customer): string
     {
         // Same local-only fixed code as the registration OTP actions.
         if (app()->environment('development', 'local')) {
             return '123456';
+        }
+
+        // A store reviewer's account (config dahab-review): a known code.
+        $review = ReviewAccounts::code($customer);
+        if ($review !== null) {
+            return $review;
         }
 
         $length = (int) config('dahab-auth.otp.code_length');

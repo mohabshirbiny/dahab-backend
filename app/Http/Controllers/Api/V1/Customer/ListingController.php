@@ -200,7 +200,7 @@ class ListingController extends Controller
         path: '/customer/me/listings/{listing}/submit',
         operationId: 'customerSubmitListing',
         summary: 'Send a listing for review',
-        description: 'Spec 010 FR-013, Part 2 §3. draft | changes_requested → in_review. Needs at least 2 photos (gold) or 3 (diamond, gold_with_diamond), a description of 40 to 2000 characters, and a karat, piece type and at least one branch that are still enabled. Trade gate. Idempotent.',
+        description: 'Spec 010 FR-013, Part 2 §3. draft | changes_requested → in_review. Needs at least 2 photos (gold) or 3 (diamond, gold_with_diamond), a description of 40 to 2000 characters, and a karat, piece type and at least one branch that are still enabled. Trade gate. Idempotent. A store review account (config dahab-review) goes on to live at once, in its own name.',
         security: [['customerBearer' => []]],
         tags: ['Customer Listings'],
         parameters: [
