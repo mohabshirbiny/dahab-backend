@@ -12,8 +12,13 @@ use Illuminate\Support\Facades\Http;
 /**
  * Reads the gold price provider with the two calls the previous platform
  * made (Technical Spec Part 4 §1.2): sign in for a bearer token, then read
- * the Egyptian 24K bid and ask. Credentials come from config (the
- * environment) only. The token is cached; a 401 signs in once more.
+ * the Egyptian 24K price. Credentials come from config (the environment)
+ * only. The token is cached; a 401 signs in once more.
+ *
+ * The provider names its two figures the other way round from ours (owner's
+ * decision, 2026-12-01): its `askPrice` is the lower one, the price it buys
+ * at (our bid, what sellers get), and its `bidPrice` the higher one, the price
+ * it sells at (our ask, what buyers pay).
  */
 final class ProviderGoldPriceFeed implements GoldPriceFeed
 {
@@ -84,14 +89,15 @@ final class ProviderGoldPriceFeed implements GoldPriceFeed
 
     private static function quote(mixed $body): GoldQuote
     {
-        $bid = self::number($body, 'bidPrice');
-        $ask = self::number($body, 'askPrice');
+        // Swapped on purpose: see the class comment.
+        $bid = self::number($body, 'askPrice');
+        $ask = self::number($body, 'bidPrice');
 
         if (Money::cmp($bid, '0') <= 0) {
-            throw GoldFeedException::unusable('bidPrice must be above zero');
+            throw GoldFeedException::unusable('askPrice must be above zero');
         }
         if (Money::cmp($ask, $bid) < 0) {
-            throw GoldFeedException::unusable('askPrice is below bidPrice');
+            throw GoldFeedException::unusable('bidPrice is below askPrice');
         }
 
         return new GoldQuote(Money::round4($bid), Money::round4($ask));

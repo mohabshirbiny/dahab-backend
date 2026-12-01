@@ -39,7 +39,8 @@ function pullFeed(): int
 }
 
 it('records a changed bid and ask as the current price, attributed to the system actor', function () {
-    fakeProvider(['bidPrice' => 7944.5, 'askPrice' => 7990.25]);
+    // The provider's askPrice is our bid (what sellers get), its bidPrice our ask (what buyers pay).
+    fakeProvider(['bidPrice' => 7990.25, 'askPrice' => 7944.5]);
 
     expect(pullFeed())->toBe(0);
 
@@ -55,10 +56,21 @@ it('records a changed bid and ask as the current price, attributed to the system
     Http::assertSent(fn ($request) => $request->url() === PRICE_URL && $request->hasHeader('Authorization', 'Bearer token-1'));
 });
 
+it('takes the lower askPrice of the provider as the bid and its higher bidPrice as the ask', function () {
+    // The provider's answer as read on 2026-11-30.
+    fakeProvider(['metalId' => 'xau', 'priceType' => 'METAL_PRICE_TYPE_EGY', 'bidPrice' => 7052.85, 'askPrice' => 6668.36, 'currency' => 'EGP', 'priceUnit' => 'gm']);
+
+    expect(pullFeed())->toBe(0);
+
+    $current = GoldPrice::current();
+    expect((string) $current->bid_24k)->toBe('6668.3600')
+        ->and((string) $current->ask_24k)->toBe('7052.8500');
+});
+
 it('reads the sign-in when the provider encodes its JSON twice', function () {
     Http::fake([
         FEED.'/v1/auth' => Http::response(json_encode(json_encode(['access_token' => 'token-2', 'token_type' => 'Bearer'])), 200, ['Content-Type' => 'application/json']),
-        PRICE_URL => Http::response(['bidPrice' => 6878.4, 'askPrice' => 7000]),
+        PRICE_URL => Http::response(['bidPrice' => 7000, 'askPrice' => 6878.4]),
     ]);
 
     expect(pullFeed())->toBe(0)
@@ -68,7 +80,7 @@ it('reads the sign-in when the provider encodes its JSON twice', function () {
 });
 
 it('writes nothing new when the price did not change, but records the good reading', function () {
-    fakeProvider(['bidPrice' => 7944, 'askPrice' => 7990]);
+    fakeProvider(['bidPrice' => 7990, 'askPrice' => 7944]);
     pullFeed();
     $this->travel(2)->minutes();
 
@@ -83,7 +95,7 @@ it('reuses the cached token and signs in again once after a 401', function () {
     fakeProvider(function () use (&$calls) {
         $calls++;
 
-        return $calls === 2 ? Http::response([], 401) : Http::response(['bidPrice' => 7944 + $calls, 'askPrice' => 7990 + $calls]);
+        return $calls === 2 ? Http::response([], 401) : Http::response(['bidPrice' => 7990 + $calls, 'askPrice' => 7944 + $calls]);
     });
 
     pullFeed(); // login + price
@@ -106,12 +118,12 @@ it('writes no price and keeps no secret when the provider fails', function (Clos
         ->and($status->last_error)->not->toContain('dummy-pass')
         ->and($status->last_error)->not->toContain('token-1');
 })->with([
-    'login refused' => [fn () => fakeProvider(['bidPrice' => 1, 'askPrice' => 2], 401), 'sign-in'],
+    'login refused' => [fn () => fakeProvider(['bidPrice' => 2, 'askPrice' => 1], 401), 'sign-in'],
     'server error' => [fn () => fakeProvider(fn () => Http::response('boom', 500)), 'HTTP 500'],
     'timeout' => [fn () => fakeProvider(fn () => throw new ConnectionException('timed out')), 'unreachable'],
-    'missing field' => [fn () => fakeProvider(['bidPrice' => 7944]), 'askPrice'],
-    'zero bid' => [fn () => fakeProvider(['bidPrice' => 0, 'askPrice' => 7990]), 'bidPrice'],
-    'ask below bid' => [fn () => fakeProvider(['bidPrice' => 8000, 'askPrice' => 7990]), 'askPrice'],
+    'missing field' => [fn () => fakeProvider(['bidPrice' => 7990]), 'askPrice'],
+    'zero askPrice (our bid)' => [fn () => fakeProvider(['bidPrice' => 7990, 'askPrice' => 0]), 'askPrice must be above zero'],
+    'bidPrice below askPrice' => [fn () => fakeProvider(['bidPrice' => 7990, 'askPrice' => 8000]), 'bidPrice is below askPrice'],
 ]);
 
 it('skips quietly when the feed is not configured', function () {
@@ -129,7 +141,7 @@ it('takes over from a manual price and closes the pending request', function () 
         'bid_24k' => '9000', 'ask_24k' => '9050', 'requires_confirmation' => true, 'reason' => 'Feed down',
         'entered_by' => $staff->staff_id, 'status' => 'pending', 'expires_at' => now()->addDay(),
     ]);
-    fakeProvider(['bidPrice' => 7944, 'askPrice' => 7990]);
+    fakeProvider(['bidPrice' => 7990, 'askPrice' => 7944]);
 
     pullFeed();
 

@@ -11,6 +11,8 @@ Make every money number data, and give the platform a live gold price (Backend s
 - **Finance / CEO** change commission, VAT and each karat's buy/sell adjustments; enter a gold price by hand while the
   price feed is down; confirm a large manual change. **Founders** change deadlines, deposits and thresholds.
 - The **price feed** reads the provider's 24K bid and ask every 5 seconds; every karat follows by purity.
+  The provider's lower `askPrice` is our bid (what sellers get) and its higher `bidPrice` our ask (what buyers pay)
+  (owner's decision, 2026-12-01).
 - One **price calculator** (Technical Spec Part 3 §2, amended) that listings, buy requests and settlement will use.
 
 ## Impact Summary
