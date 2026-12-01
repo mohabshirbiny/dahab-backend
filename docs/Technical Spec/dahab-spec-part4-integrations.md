@@ -14,8 +14,14 @@ Conventions: credentials for every integration live **only in the environment (`
 
 The provider returns the Egyptian gold price as two figures:
 
-- **`bidPrice`**: what the market pays for gold. It is the basis for what sellers get.
-- **`askPrice`**: what the market sells gold for. It is the basis for what buyers pay.
+- **`askPrice`**: the lower figure, the price the provider buys gold at. It is the basis for what sellers get
+  (our `bid_24k`).
+- **`bidPrice`**: the higher figure, the price the provider sells gold at. It is the basis for what buyers pay
+  (our `ask_24k`).
+
+The provider names them the other way round from the usual market sense; the platform maps them as above
+(owner's decision, 2026-12-01). Inside the platform and in manual prices, `bid` stays the lower figure and `ask` the
+higher one.
 
 Both are taken as **EGP per gram of 24K**. How they become each karat's two published prices is Part 3 §2.
 
@@ -39,12 +45,12 @@ When the address, username or password is empty, the feed is **not configured**.
 
 ### 1.4 Schedule and behaviour
 
-- The command `pricing:pull-feed` runs **every minute**, never overlapping, as the system actor.
+- The command `pricing:pull-feed` runs **every 5 seconds**, never overlapping, as the system actor.
 - The access token is cached for 10 minutes. If the price call returns 401, it signs in once more and retries once.
 - The reading is **refused** when:
   - a field is missing or not a number;
-  - `bidPrice` ≤ 0;
-  - `askPrice` < `bidPrice`.
+  - `askPrice` ≤ 0;
+  - `bidPrice` < `askPrice`.
 - A good reading is written as a new `gold_price` row (`source = feed`, `recorded_by` = the system actor), but **only when the bid or ask changed**. The row takes effect at once, and any pending manual price is superseded.
 - Every good reading updates `price_feed_status.last_success_at`.
 - A failure writes no price. It records `last_failure_at` and a short error, which never contains a credential or a token.
