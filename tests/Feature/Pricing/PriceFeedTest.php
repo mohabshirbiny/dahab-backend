@@ -155,5 +155,6 @@ it('runs every 5 seconds without overlapping', function () {
     expect($event)->not->toBeNull()
         ->and($event->expression)->toBe('* * * * *')
         ->and($event->repeatSeconds)->toBe(5)
-        ->and($event->withoutOverlapping)->toBeTrue();
+        ->and($event->withoutOverlapping)->toBeTrue()
+        ->and($event->expiresAt)->toBe(1);
 });
