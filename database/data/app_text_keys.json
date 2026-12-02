@@ -3827,7 +3827,7 @@
       "area": "Browse",
       "where": "Piece page",
       "default_en": "A buy request at",
-      "default_ar": "A buy request at",
+      "default_ar": "طلب شراء بسعر",
       "placeholders": [],
       "max_length": 40
     },
@@ -3977,7 +3977,7 @@
       "area": "Browse",
       "where": "Piece page",
       "default_en": "Choose where to take the piece",
-      "default_ar": "Choose where to take the piece",
+      "default_ar": "اختار هتوصل القطعة فين",
       "placeholders": [],
       "max_length": 60
     },
@@ -4077,7 +4077,7 @@
       "area": "Browse",
       "where": "Piece page",
       "default_en": "From buyer",
-      "default_ar": "From buyer",
+      "default_ar": "من المشتري",
       "placeholders": [],
       "max_length": 40
     },
@@ -4257,7 +4257,7 @@
       "area": "Browse",
       "where": "Piece page",
       "default_en": "Nobody is in line right now.",
-      "default_ar": "Nobody is in line right now.",
+      "default_ar": "مفيش حد في الطابور دلوقتي.",
       "placeholders": [],
       "max_length": 56
     },
@@ -4917,7 +4917,7 @@
       "area": "Browse",
       "where": "Piece page",
       "default_en": "Your deadline is counted in working hours at the branch you pick.",
-      "default_ar": "Your deadline is counted in working hours at the branch you pick.",
+      "default_ar": "مهلتك بتتحسب بساعات العمل في الفرع اللي هتختاره.",
       "placeholders": [],
       "max_length": 130
     },
