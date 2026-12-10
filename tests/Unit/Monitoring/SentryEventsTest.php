@@ -30,6 +30,15 @@ it('keeps a 5xx refusal and every other exception', function () {
         ->and(SentryEvents::beforeSend($event, null))->toBe($event);
 });
 
+it('drops the scheduler\'s empty failure line for the gold price feed only', function () {
+    $event = Event::createEvent();
+    $feed = new Exception("Scheduled command ['/opt/alt/php84/usr/bin/php' 'artisan' pricing:pull-feed] failed with exit code [1].");
+    $other = new Exception("Scheduled command ['/opt/alt/php84/usr/bin/php' 'artisan' orders:sweep] failed with exit code [1].");
+
+    expect(SentryEvents::beforeSend($event, sentryHint($feed)))->toBeNull()
+        ->and(SentryEvents::beforeSend($event, sentryHint($other)))->toBe($event);
+});
+
 function sentryLog(string $body, array $attributes): Log
 {
     $log = new Log(microtime(true), str_repeat('a', 32), LogLevel::info(), $body);

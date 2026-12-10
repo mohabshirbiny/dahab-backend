@@ -44,11 +44,20 @@ final class RecordFeedPriceAction
         });
     }
 
-    public function recordFailure(string $error): void
+    /**
+     * Note a failed reading. Returns true when the feed was working until now
+     * (no failure yet, or a good reading since the last failure).
+     */
+    public function recordFailure(string $error): bool
     {
         $status = PriceFeedStatus::row();
+        $started = $status->last_failure_at === null
+            || ($status->last_success_at !== null && $status->last_success_at->greaterThanOrEqualTo($status->last_failure_at));
+
         $status->last_failure_at = now();
         $status->last_error = mb_substr($error, 0, 500);
         $status->save();
+
+        return $started;
     }
 }
