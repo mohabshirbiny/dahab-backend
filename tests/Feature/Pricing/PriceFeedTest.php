@@ -1,15 +1,18 @@
 <?php
 
+use App\Console\Commands\PullGoldPriceFeed;
 use App\Enums\ManualPriceStatus;
 use App\Models\GoldPrice;
 use App\Models\ManualGoldPrice;
 use App\Models\PriceFeedStatus;
 use App\Models\Staff;
+use App\Services\PriceFeed\GoldFeedException;
 use App\Support\SystemActor;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 
 uses(RefreshDatabase::class);
@@ -125,6 +128,62 @@ it('writes no price and keeps no secret when the provider fails', function (Clos
     'zero askPrice (our bid)' => [fn () => fakeProvider(['bidPrice' => 7990, 'askPrice' => 0]), 'askPrice must be above zero'],
     'bidPrice below askPrice' => [fn () => fakeProvider(['bidPrice' => 7990, 'askPrice' => 8000]), 'bidPrice is below askPrice'],
 ]);
+
+it('keeps what the provider answered in the error, with the sign-in secrets masked', function (Closure $setUp, array $contains) {
+    $setUp();
+
+    expect(pullFeed())->toBe(1);
+
+    $error = PriceFeedStatus::query()->find('default')->last_error;
+    foreach ($contains as $part) {
+        expect($error)->toContain($part);
+    }
+    expect($error)->not->toContain('dummy-pass')->not->toContain('dummy-user');
+})->with([
+    // The provider's answer read on the server on 2026-12-10.
+    'bad prices' => [fn () => fakeProvider(['metalId' => 'xau', 'bidPrice' => 101, 'askPrice' => 8000, 'lastUpdated' => '2026-12-10T11:24:57.86']),
+        ['bidPrice is below askPrice (bidPrice 101, askPrice 8000)', 'Answer: {"metalId":"xau","bidPrice":101,"askPrice":8000,"lastUpdated":"2026-12-10T11:24:57.86"}']],
+    'server error body' => [fn () => fakeProvider(fn () => Http::response('{"message":"Service under maintenance"}', 503)),
+        ['HTTP 503 to the price call', 'Service under maintenance']],
+    'sign-in answer echoes the credentials' => [fn () => Http::fake([FEED.'/v1/auth' => Http::response(['error' => 'bad password dummy-pass for dummy-user'], 401)]),
+        ['HTTP 401', 'bad password *** for ***']],
+    'empty answer' => [fn () => fakeProvider(fn () => Http::response('', 502)), ['HTTP 502', 'The answer was empty.']],
+]);
+
+it('reports a failure to Sentry when the feed stops, then at most every few hours per kind', function () {
+    Exceptions::fake();
+    $answer = Http::response(['bidPrice' => 101, 'askPrice' => 8000]);
+    fakeProvider(function () use (&$answer) {
+        return $answer;
+    });
+
+    pullFeed();
+    pullFeed();
+    pullFeed();
+    Exceptions::assertReportedCount(1);
+    Exceptions::assertReported(fn (GoldFeedException $e) => $e->kind === 'unusable' && str_contains($e->getMessage(), 'bidPrice 101'));
+
+    // A different kind of failure is reported once too.
+    $answer = Http::response('down', 500);
+    pullFeed();
+    pullFeed();
+    Exceptions::assertReportedCount(2);
+
+    // Still down after the window: one more.
+    $this->travel(PullGoldPriceFeed::REPORT_EVERY_HOURS)->hours();
+    $this->travel(1)->minutes();
+    pullFeed();
+    pullFeed();
+    Exceptions::assertReportedCount(3);
+
+    // Working again, then down again: reported at once.
+    $answer = Http::response(['bidPrice' => 7990, 'askPrice' => 7944]);
+    expect(pullFeed())->toBe(0);
+    $this->travel(1)->minutes();
+    $answer = Http::response('down', 500);
+    pullFeed();
+    Exceptions::assertReportedCount(4);
+});
 
 it('skips quietly when the feed is not configured', function () {
     config(['services.gold_feed.password' => null]);

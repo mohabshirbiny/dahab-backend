@@ -17,6 +17,11 @@ use Sentry\Logs\Log;
  * is dropped. A 5xx one — `database_isolation_off` — still goes, as does every
  * other exception. `laravel.log` is unchanged either way.
  *
+ * The scheduler's "Scheduled command [… pricing:pull-feed] failed" is dropped:
+ * it says nothing, and at one run every 5 seconds it would use up the error
+ * budget. The command reports its own failure, with the provider's answer,
+ * when the feed stops and then at most every few hours (PullGoldPriceFeed).
+ *
  * Log lines reach Sentry twice: as logs (the `sentry_logs` channel) and as
  * breadcrumbs on the next error, whatever channel they were written to. The
  * text of a logged SMS (`sms.sent`: the number and the message, codes included)
@@ -28,6 +33,9 @@ final class SentryEvents
     /** Log lines that never go to Sentry. */
     private const DROPPED_MESSAGES = ['sms.sent'];
 
+    /** The scheduler's failure line for the commands that report their own failures. */
+    private const DROPPED_SCHEDULED_FAILURE = '/^Scheduled command \[.*\bpricing:pull-feed\b.*\] failed with exit code/';
+
     /** Context keys removed from logs and breadcrumbs (compared on the last dotted part, any case). */
     private const PRIVATE_KEYS = ['ip', 'to', 'phone', 'email', 'code', 'otp', 'token', 'password'];
 
@@ -37,6 +45,10 @@ final class SentryEvents
 
         if (($exception instanceof DomainApiException || $exception instanceof AuthApiException)
             && $exception->statusCode < 500) {
+            return null;
+        }
+
+        if ($exception !== null && preg_match(self::DROPPED_SCHEDULED_FAILURE, $exception->getMessage()) === 1) {
             return null;
         }
 

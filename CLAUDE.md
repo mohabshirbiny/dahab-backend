@@ -449,7 +449,9 @@ Action needed:   Backend → … · Dashboard → … · Customer App → …
   Sentry (2026-11-19): `sentry/sentry-laravel` reports unhandled exceptions, warnings and up from the `sentry_logs` log
   channel, and sampled traces to the Sentry project `dahab-backend` (org `2p-3q`) when `SENTRY_LARAVEL_DSN` is set; our
   own 4xx `AuthApiException` / `DomainApiException` are dropped (`App\Support\Monitoring\SentryEvents`), request bodies
-  and PII never sent; tests force the DSN to null. The Dashboard and the Flutter app have no Sentry yet.
+  and PII never sent; tests force the DSN to null. The gold feed's errors carry the provider's answer (sign-in secrets
+  masked) and reach Sentry when the feed stops, then once per 6 hours per kind; the scheduler's empty
+  "Scheduled command [… pricing:pull-feed] failed" is dropped (2026-12-10). The Dashboard and the Flutter app have no Sentry yet.
 - Dashboard: staff auth, customers/identity, staff and roles, Karats, Branches and hours, Gold pricing,
   Commission rates, Audit log, Customer file (with suspend/reinstate and, for `wallet.view`, the wallet panel) and the
   Wallet statement are live; on the Overview the safety figure, "Held on open orders" and Customer wallets are live

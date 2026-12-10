@@ -38,10 +38,10 @@ final class ProviderGoldPriceFeed implements GoldPriceFeed
         }
 
         if (! $response->successful()) {
-            throw GoldFeedException::http('price', $response->status());
+            throw GoldFeedException::http('price', $response->status(), $response->body());
         }
 
-        return self::quote($response->json());
+        return self::quote($response);
     }
 
     private function token(): string
@@ -55,7 +55,7 @@ final class ProviderGoldPriceFeed implements GoldPriceFeed
                 ]));
 
             if (! $response->successful()) {
-                throw GoldFeedException::signInRefused($response->status());
+                throw GoldFeedException::signInRefused($response->status(), $this->masked($response->body()));
             }
 
             // The provider sends its JSON object encoded a second time, as a JSON string.
@@ -65,7 +65,7 @@ final class ProviderGoldPriceFeed implements GoldPriceFeed
             }
             $token = is_array($body) ? ($body['access_token'] ?? null) : null;
 
-            return is_string($token) && $token !== '' ? $token : throw GoldFeedException::unusable('the sign-in returned no access_token');
+            return is_string($token) && $token !== '' ? $token : throw GoldFeedException::unusable('the sign-in returned no access_token', $this->masked($response->body()));
         });
     }
 
@@ -82,33 +82,47 @@ final class ProviderGoldPriceFeed implements GoldPriceFeed
     {
         try {
             return $call();
-        } catch (ConnectionException) {
-            throw GoldFeedException::unreachable();
+        } catch (ConnectionException $e) {
+            throw GoldFeedException::unreachable($e->getMessage());
         }
     }
 
-    private static function quote(mixed $body): GoldQuote
+    /** A sign-in answer as it may be shown: the configured username and password masked. */
+    private function masked(string $answer): string
     {
+        $secrets = array_filter([(string) $this->config('username'), (string) $this->config('password')], fn ($s) => $s !== '');
+
+        return $secrets === [] ? $answer : str_replace($secrets, '***', $answer);
+    }
+
+    private static function quote(Response $response): GoldQuote
+    {
+        $body = $response->json();
+        if (is_string($body)) {
+            $body = json_decode($body, true);
+        }
+        $answer = $response->body();
+
         // Swapped on purpose: see the class comment.
-        $bid = self::number($body, 'askPrice');
-        $ask = self::number($body, 'bidPrice');
+        $bid = self::number($body, 'askPrice', $answer);
+        $ask = self::number($body, 'bidPrice', $answer);
 
         if (Money::cmp($bid, '0') <= 0) {
-            throw GoldFeedException::unusable('askPrice must be above zero');
+            throw GoldFeedException::unusable("askPrice must be above zero (askPrice {$bid}, bidPrice {$ask})", $answer);
         }
         if (Money::cmp($ask, $bid) < 0) {
-            throw GoldFeedException::unusable('bidPrice is below askPrice');
+            throw GoldFeedException::unusable("bidPrice is below askPrice (bidPrice {$ask}, askPrice {$bid})", $answer);
         }
 
         return new GoldQuote(Money::round4($bid), Money::round4($ask));
     }
 
-    private static function number(mixed $body, string $field): string
+    private static function number(mixed $body, string $field, string $answer): string
     {
         $value = is_array($body) ? ($body[$field] ?? null) : null;
 
         if (! is_int($value) && ! is_float($value) && ! (is_string($value) && is_numeric($value))) {
-            throw GoldFeedException::unusable("{$field} is missing or not a number");
+            throw GoldFeedException::unusable("{$field} is missing or not a number", $answer);
         }
 
         // A float's shortest round-trip form keeps the provider's decimals.
