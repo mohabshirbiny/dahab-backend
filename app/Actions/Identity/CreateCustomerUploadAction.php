@@ -3,6 +3,7 @@
 namespace App\Actions\Identity;
 
 use App\Enums\UploadPurpose;
+use App\Jobs\MakeListingPhotoVariantsJob;
 use App\Models\Customer;
 use App\Services\IdentityDocumentStorage;
 use App\Services\UploadTokenStore;
@@ -32,6 +33,11 @@ final class CreateCustomerUploadAction
             UploadPurpose::DISPUTE_PHOTO => $this->storage->storeAt('dispute-photos', $actor->customer_id, $file),
             UploadPurpose::PROXY_ID => $this->storage->storeAt('proxy-ids', $actor->customer_id, $file),
         };
+
+        if ($purpose === UploadPurpose::LISTING_PHOTO) {
+            // The thumb and large copies the app asks for (?size=); the first read makes them if this never runs.
+            MakeListingPhotoVariantsJob::dispatch($ref);
+        }
 
         return $this->tokens->issue($actor->customer_id, $purpose, $ref, $file->getMimeType());
     }

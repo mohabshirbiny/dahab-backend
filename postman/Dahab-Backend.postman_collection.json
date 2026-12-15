@@ -12531,6 +12531,14 @@
                                         "{{listing_id}}",
                                         "media",
                                         "{{media_id}}"
+                                    ],
+                                    "query": [
+                                        {
+                                            "key": "size",
+                                            "value": "thumb",
+                                            "description": "Optional: thumb (480 px) or large (1280 px) WebP copy of a photo; omit for the original. Ignored for other files.",
+                                            "disabled": true
+                                        }
                                     ]
                                 },
                                 "description": "Spec 010. The decrypted file, streamed, with its content type; Cache-Control: no-store."
@@ -13446,6 +13454,14 @@
                                         "{{order_id}}",
                                         "media",
                                         "{{order_media_id}}"
+                                    ],
+                                    "query": [
+                                        {
+                                            "key": "size",
+                                            "value": "thumb",
+                                            "description": "Optional: thumb (480 px) or large (1280 px) WebP copy of a photo; omit for the original. Ignored for other files.",
+                                            "disabled": true
+                                        }
                                     ]
                                 },
                                 "description": "The piece's public photo for the buyer or the seller of the order, whatever the listing's state (piece.photo.url on the order; set order_media_id to piece.photo.id). 404 for anyone else's order."
@@ -16430,6 +16446,14 @@
                                 "{{market_listing_id}}",
                                 "media",
                                 "{{market_media_id}}"
+                            ],
+                            "query": [
+                                {
+                                    "key": "size",
+                                    "value": "thumb",
+                                    "description": "Optional: thumb (480 px) or large (1280 px) WebP copy of a photo; omit for the original. Ignored for other files.",
+                                    "disabled": true
+                                }
                             ]
                         },
                         "description": "Spec 010. A public photo, video or certificate of a live piece, streamed; Cache-Control: no-store. 404 for the invoice, for another listing's file, and once the listing leaves the market. Public.",
