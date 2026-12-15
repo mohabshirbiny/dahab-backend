@@ -35,6 +35,11 @@ return [
     // Bytes read, encrypted and written at a time (IdentityDocumentStorage::storeChunkedAt).
     'chunk_bytes' => 1048576,
 
+    // Smaller WebP copies of listing photos (App\Services\ListingPhotoVariants, ?size=thumb|large).
+    // A larger original is served as it is: decoding it would need too much memory.
+    'photo_variant_max_pixels' => 40_000_000,
+    'photo_variant_quality' => 82,
+
     'listings_per_minute' => 20,
     'market_per_minute' => 120,
     // GET /reference/gold-prices: the app reads it every 5 seconds (12 a minute per open app).

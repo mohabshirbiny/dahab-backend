@@ -83,9 +83,18 @@ final class IdentityDocumentStorage
     public function storeChunkedAt(string $prefix, string $customerId, UploadedFile $file): string
     {
         $ref = $prefix.'/'.$customerId.'/'.Str::uuid().'.encs';
+
+        $this->putChunkedFile($ref, (string) $file->getRealPath());
+
+        return $ref;
+    }
+
+    /** Encrypt a local file in chunks under a known key (the layout of storeChunkedAt()). */
+    public function putChunkedFile(string $ref, string $path): void
+    {
         $chunkBytes = max(1024, (int) config('dahab-listings.chunk_bytes'));
 
-        $in = fopen($file->getRealPath(), 'rb');
+        $in = fopen($path, 'rb');
         $out = tmpfile();
 
         if ($in === false || $out === false) {
@@ -115,8 +124,6 @@ final class IdentityDocumentStorage
                 fclose($out);
             }
         }
-
-        return $ref;
     }
 
     /**

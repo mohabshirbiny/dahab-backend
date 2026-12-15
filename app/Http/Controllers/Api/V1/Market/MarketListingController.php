@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Market;
 
 use App\Actions\Listings\ReadListingMediaAction;
+use App\Enums\ListingPhotoSize;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\UseMarketScope;
 use App\Http\Requests\Market\ListMarketListingsRequest;
@@ -103,15 +104,17 @@ class MarketListingController extends Controller
         parameters: [
             new OA\Parameter(name: 'listing', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid')),
             new OA\Parameter(name: 'media', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid')),
+            new OA\Parameter(name: 'size', in: 'query', required: false, description: 'A smaller WebP copy of a photo: thumb (at most 480 px wide) or large (1280 px); never larger than the original. Ignored for a video, invoice or certificate, and for a photo that cannot be resized. Omit for the original.', schema: new OA\Schema(type: 'string', enum: ['thumb', 'large'])),
         ],
         responses: [
             new OA\Response(response: 200, description: 'The file', content: new OA\MediaType(mediaType: 'application/octet-stream', schema: new OA\Schema(type: 'string', format: 'binary'))),
+            new OA\Response(response: 422, description: 'validation_failed (size)', content: new OA\JsonContent(ref: '#/components/schemas/ApiError')),
             new OA\Response(response: 404, description: 'not_found', content: new OA\JsonContent(ref: '#/components/schemas/ApiError')),
             new OA\Response(response: 429, description: 'too_many_requests', content: new OA\JsonContent(ref: '#/components/schemas/ApiError')),
         ],
     )]
-    public function media(string $listing, string $media, ReadListingMediaAction $read): StreamedResponse
+    public function media(Request $request, string $listing, string $media, ReadListingMediaAction $read): StreamedResponse
     {
-        return $read->handle($listing, $media, publicOnly: true);
+        return $read->handle($listing, $media, publicOnly: true, size: ListingPhotoSize::fromQuery($request));
     }
 }

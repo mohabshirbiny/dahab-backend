@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Models\Listing;
 use App\Models\ListingMedia;
 use App\Services\IdentityDocumentStorage;
+use App\Services\ListingPhotoVariants;
 use App\Services\UploadTokenStore;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -82,7 +83,10 @@ trait AttachesListingMedia
         foreach ($rows as $row) {
             $ref = $row->storage_ref;
             $row->delete();
-            DB::afterCommit(fn () => app(IdentityDocumentStorage::class)->delete($ref));
+            DB::afterCommit(function () use ($ref) {
+                app(IdentityDocumentStorage::class)->delete($ref);
+                app(ListingPhotoVariants::class)->delete($ref);
+            });
         }
     }
 

@@ -15,6 +15,7 @@ use App\Actions\Orders\Customer\RateOrderAction;
 use App\Actions\Orders\Customer\RelistReturnedPieceAction;
 use App\Actions\Orders\Customer\RemoveProxyAction;
 use App\Actions\Orders\Customer\RequestMoreTimeAction;
+use App\Enums\ListingPhotoSize;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Customer\Order\DecideAdjustmentRequest;
 use App\Http\Requests\Customer\Order\FreeRelistRequest;
@@ -116,11 +117,13 @@ class OrderController extends Controller
         parameters: [
             new OA\Parameter(name: 'order', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid')),
             new OA\Parameter(name: 'media', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid')),
+            new OA\Parameter(name: 'size', in: 'query', required: false, description: 'A smaller WebP copy of a photo: thumb (at most 480 px wide) or large (1280 px); never larger than the original. Ignored for a video, invoice or certificate, and for a photo that cannot be resized. Omit for the original.', schema: new OA\Schema(type: 'string', enum: ['thumb', 'large'])),
         ],
         responses: [
             new OA\Response(response: 200, description: 'The file, streamed (Content-Type is its mime)'),
             new OA\Response(response: 401, description: 'unauthenticated', content: new OA\JsonContent(ref: self::ERR)),
             new OA\Response(response: 403, description: 'verification_required', content: new OA\JsonContent(ref: self::ERR)),
+            new OA\Response(response: 422, description: 'validation_failed (size)', content: new OA\JsonContent(ref: self::ERR)),
             new OA\Response(response: 404, description: 'not_found', content: new OA\JsonContent(ref: self::ERR)),
         ],
     )]
@@ -133,7 +136,9 @@ class OrderController extends Controller
             ->where(fn ($q) => $q->where('buyer_id', $me)->orWhere('seller_id', $me))
             ->findOrFail($order, ['listing_id'])->listing_id;
 
-        return DatabaseActor::order(fn () => $read->handle($listingId, $media, publicMediaOnly: true));
+        $size = ListingPhotoSize::fromQuery($request);
+
+        return DatabaseActor::order(fn () => $read->handle($listingId, $media, publicMediaOnly: true, size: $size));
     }
 
     #[OA\Post(
