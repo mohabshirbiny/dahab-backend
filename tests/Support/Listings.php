@@ -101,13 +101,14 @@ final class Listings
 
     public static function png(string $name = 'photo.png', int $padBytes = 0): UploadedFile
     {
-        return self::file(self::pngBytes().str_repeat(chr(0), $padBytes), $name);
+        // 800 px: the smallest listing photo accepted (dahab-listings.photo_min_side_px).
+        return self::file(self::pngBytes(800).str_repeat(chr(0), $padBytes), $name);
     }
 
     public static function jpeg(string $name = 'photo.jpg'): UploadedFile
     {
         ob_start();
-        imagejpeg(imagecreatetruecolor(40, 40));
+        imagejpeg(imagecreatetruecolor(800, 800));
 
         return self::file((string) ob_get_clean(), $name);
     }
