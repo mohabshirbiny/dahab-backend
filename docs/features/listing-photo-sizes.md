@@ -62,8 +62,25 @@ jagged edges; the smaller copies cut download size and memory.
 
 `size` is validated on the Backend (`ListingPhotoSize::fromQuery`). Any failure to make a copy falls back to the original.
 
+## Minimum photo size (2026-12-16, second change)
+
+The smaller copies cannot add detail a photo does not have: a 500 × 500 web image still looks soft on a 2× screen,
+which needs ~784 px across the piece page. So a new listing photo must be at least
+`dahab-listings.photo_min_side_px` (800) on its **shorter** side:
+
+- `POST /customer/me/uploads` with `purpose=listing_photo` refuses a smaller one with `422 validation_failed` on `file`
+  ("This photo is too small (W × H pixels). …"), before anything is stored. Other purposes are not measured.
+  Classification: **potentially breaking** (a new validation rule); the only consumer, the Flutter sell flow, was
+  updated in the same change.
+- Photos already uploaded are kept as they are; free relists reuse their media and are not re-checked.
+- Flutter (`lib/services/image_size.dart`, `MediaKind.photoMinSide`): the picker reads the width and height from the
+  file's header (JPEG / PNG / WebP, no decode) and refuses a smaller photo at once with a clear message; an unreadable
+  header goes through to the Backend. A refusal at send (`fieldError('file')`) says one of the photos is too small.
+  Texts in `ar_extra.dart` (AR-DRAFT).
+
 ## Tests
 
 `tests/Feature/Listing/ListingPhotoSizesTest.php` — each size's dimensions and type, market and seller routes, no upscaling,
 non-photo kinds ignored, undecodable photo served as is, unknown size refused, the job queued only for photos and
-writing encrypted copies, copies deleted with the photo.
+writing encrypted copies, copies deleted with the photo. `ListingMediaUploadTest` — the minimum size (square, wide,
+tall, exactly 800, other purposes not measured). Flutter `test/image_size_test.dart`.

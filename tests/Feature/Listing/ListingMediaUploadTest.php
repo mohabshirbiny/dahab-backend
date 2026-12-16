@@ -107,3 +107,33 @@ it('binds a token to its customer and purpose', function () {
         ->and($store->resolve($token, $this->customer->customer_id, UploadPurpose::LISTING_INVOICE))->toBeNull()
         ->and($store->resolveEntry($token, $this->customer->customer_id, UploadPurpose::LISTING_PHOTO)['mime'])->toBe('image/png');
 });
+
+// docs/features/listing-photo-sizes.md: a listing photo is at least 800 px on its shorter side.
+function listingPhotoOf(int $width, int $height, string $type = 'png'): UploadedFile
+{
+    ob_start();
+    $type === 'png' ? imagepng(imagecreatetruecolor($width, $height)) : imagejpeg(imagecreatetruecolor($width, $height));
+
+    return Listings::file((string) ob_get_clean(), "photo.{$type}");
+}
+
+it('refuses a listing photo smaller than 800 px on its shorter side, and stores nothing', function (int $width, int $height, string $type) {
+    Listings::upload($this, $this->customer, 'listing_photo', listingPhotoOf($width, $height, $type))
+        ->assertStatus(422)
+        ->assertJsonPath('code', 'validation_failed')
+        ->assertJsonValidationErrors(['file' => "This photo is too small ({$width} × {$height} pixels)."]);
+
+    expect(Storage::disk('identity_private')->allFiles())->toBe([]);
+})->with([
+    'a 500 px square web image' => [500, 500, 'jpg'],
+    'a wide strip' => [2000, 799, 'png'],
+    'a tall strip' => [799, 2000, 'jpg'],
+]);
+
+it('accepts a listing photo of 800 px or more on each side', function (int $width, int $height) {
+    Listings::upload($this, $this->customer, 'listing_photo', listingPhotoOf($width, $height))->assertCreated();
+})->with([[800, 800], [1200, 800], [800, 1600]]);
+
+it('does not ask other uploads for a minimum size', function (string $purpose) {
+    Listings::upload($this, $this->customer, $purpose, listingPhotoOf(300, 300))->assertCreated();
+})->with(['identity', 'listing_invoice', 'stone_certificate']);

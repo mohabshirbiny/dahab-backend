@@ -456,7 +456,8 @@ Action needed:   Backend → … · Dashboard → … · Customer App → …
   order media endpoints serves a WebP copy (≤ 480 / 1280 px wide, EXIF orientation applied, metadata dropped), stored encrypted
   beside the original (`….thumb.encs`, `….large.encs`), made by `MakeListingPhotoVariantsJob` after a photo upload or on the first
   read; other kinds and undecodable photos are served as they are. Flutter's `ApiImage` asks for the size that fits and decodes at
-  the box's pixels (the fix for jagged photos on the web).
+  the box's pixels (the fix for jagged photos on the web). A new listing photo must be at least 800 px on its shorter side
+  (`dahab-listings.photo_min_side_px`, `422 validation_failed` on `file`); the app refuses a smaller one when it is picked.
 - Dashboard: staff auth, customers/identity, staff and roles, Karats, Branches and hours, Gold pricing,
   Commission rates, Audit log, Customer file (with suspend/reinstate and, for `wallet.view`, the wallet panel) and the
   Wallet statement are live; on the Overview the safety figure, "Held on open orders" and Customer wallets are live

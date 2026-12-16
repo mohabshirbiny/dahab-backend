@@ -39,6 +39,8 @@ return [
     // A larger original is served as it is: decoding it would need too much memory.
     'photo_variant_max_pixels' => 40_000_000,
     'photo_variant_quality' => 82,
+    // The shortest side a new listing photo may have (StoreUploadRequest); smaller ones look soft on the piece page.
+    'photo_min_side_px' => 800,
 
     'listings_per_minute' => 20,
     'market_per_minute' => 120,
